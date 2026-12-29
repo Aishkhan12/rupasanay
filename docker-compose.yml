@@ -1,12 +1,15 @@
 name: rupasanay
 
 services:
-  # Only the other containers can reach this; no port is opened on the server.
+  # Not reachable from the internet: port 27018 is open on the server itself only,
+  # so use an SSH tunnel to connect from another computer.
   mongo:
     image: mongo:7
     restart: unless-stopped
     env_file: ./backend/.env # MONGO_* values, written by mongo/setup.sh
     command: ["--wiredTigerCacheSizeGB", "0.5"]
+    ports:
+      - "127.0.0.1:27018:27017"
     volumes:
       - mongo-data:/data/db
     healthcheck:
