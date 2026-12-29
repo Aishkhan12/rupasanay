@@ -26,8 +26,10 @@ proxy_set_header X-Forwarded-Proto $scheme;
 
 server {
     listen 80;
-    server_name ${WEB_DOMAIN} ${ADMIN_DOMAIN} ${API_DOMAIN};
-    return 301 https://$host$request_uri;
+    server_name ${WEB_DOMAIN} www.${WEB_DOMAIN} ${ADMIN_DOMAIN} ${API_DOMAIN};
+    # Let's Encrypt checks domain ownership here.
+    location /.well-known/acme-challenge/ { root /var/www/acme; }
+    location / { return 301 https://$host$request_uri; }
 }
 
 # Refuse requests for any other hostname.
@@ -36,6 +38,13 @@ server {
     listen 443 ssl default_server;
     server_name _;
     return 444;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.${WEB_DOMAIN};
+    return 301 https://${WEB_DOMAIN}$request_uri;
 }
 
 server {

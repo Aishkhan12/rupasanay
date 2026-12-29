@@ -5,7 +5,7 @@ import { PATH_DASHBOARD } from './routes/paths';
 
 // ----------------------------------------------------------------------
 
-export const HOST_API_KEY = process.env.REACT_APP_API_URL || 'https://rupaapi.aishkhan.in';
+export const HOST_API_KEY = process.env.REACT_APP_API_URL || 'https://backend.sanay.online';
 // export const HOST_API_KEY = 'http://localhost:3000';
 
 export const FIREBASE_API = {

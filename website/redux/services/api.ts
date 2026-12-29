@@ -1,11 +1,11 @@
 /**
  * Base API Configuration
- * API Base URL: https://rupaapi.aishkhan.in/
+ * API Base URL: https://backend.sanay.online/
  */
 
 import { clearAuth } from '@/utils/auth'
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://rupaapi.aishkhan.in'
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://backend.sanay.online'
 
 export interface ApiResponse<T = any> {
   statusCode: number
