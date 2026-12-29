@@ -2,7 +2,7 @@
 # Creates a self-signed certificate for LOCAL use. Never overwrites existing files.
 set -eu
 cd "$(dirname "$0")/.."
-. ./.env
+. ./nginx/.env
 if [ -e nginx/certs/fullchain.pem ] || [ -e nginx/certs/privkey.pem ]; then
   echo "nginx/certs already has a certificate; not overwriting." >&2
   exit 1

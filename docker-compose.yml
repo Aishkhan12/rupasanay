@@ -44,10 +44,8 @@ services:
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
+    env_file: ./nginx/.env
     environment:
-      WEB_DOMAIN: ${WEB_DOMAIN:?copy .env.example to .env}
-      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?copy .env.example to .env}
-      API_DOMAIN: ${API_DOMAIN:?copy .env.example to .env}
       NGINX_ENVSUBST_FILTER: "_DOMAIN$$"
     volumes:
       - ./nginx/templates:/etc/nginx/templates:ro
