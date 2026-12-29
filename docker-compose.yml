@@ -27,8 +27,6 @@ services:
       PORT: 3000
       # Bid and report code uses the server's local time, so it must be IST.
       TZ: Asia/Kolkata
-    volumes:
-      - ./backend/config/firebase-service-account.json:/app/config/firebase-service-account.json:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s

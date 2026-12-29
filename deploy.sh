@@ -4,7 +4,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 for file in backend/.env admin/.env website/.env nginx/.env \
-  backend/config/firebase-service-account.json \
   nginx/certs/fullchain.pem nginx/certs/privkey.pem; do
   if [ ! -f "$file" ]; then
     echo "Missing on the server: $file" >&2
@@ -14,6 +13,12 @@ done
 
 if ! grep -q '^MONGO_INITDB_ROOT_PASSWORD=.' backend/.env; then
   echo "Run ./mongo/setup.sh first: the database has no password yet." >&2
+  exit 1
+fi
+
+# User balances are stored in Firebase, so the site cannot work without this.
+if ! grep -q '^FIREBASE_SERVICE_ACCOUNT=.' backend/.env; then
+  echo "FIREBASE_SERVICE_ACCOUNT is missing in backend/.env" >&2
   exit 1
 fi
 
