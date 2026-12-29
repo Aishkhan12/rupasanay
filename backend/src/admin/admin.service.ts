@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -35,7 +36,17 @@ export class AdminService {
     private jwtService: JwtService,
   ) { }
 
-  async create(createAdminDto: CreateAdminDto, createdBy?: string): Promise<AdminDocument> {
+  private assertSuperAdmin(actor: AdminDocument): void {
+    if (actor.isSuperAdmin !== true) {
+      throw new ForbiddenException('Only a super admin can do this');
+    }
+  }
+
+  async create(createAdminDto: CreateAdminDto, actor: AdminDocument): Promise<AdminDocument> {
+    if (createAdminDto.isSuperAdmin) {
+      this.assertSuperAdmin(actor);
+    }
+
     // Check if admin with email already exists
     const existingAdmin = await this.adminModel.findOne({ email: createAdminDto.email });
     if (existingAdmin) {
@@ -53,7 +64,7 @@ export class AdminService {
     const admin = new this.adminModel({
       ...createAdminDto,
       status: createAdminDto.status !== undefined ? createAdminDto.status : true,
-      createdBy: createdBy ? createdBy : null,
+      createdBy: actor._id,
     });
     return admin.save();
   }
@@ -139,11 +150,16 @@ export class AdminService {
   async update(
     id: string,
     updateAdminDto: UpdateAdminDto,
-    updatedBy?: string,
+    actor: AdminDocument,
   ): Promise<AdminDocument> {
     const admin = await this.adminModel.findById(id);
     if (!admin) {
       throw new NotFoundException('Admin not found');
+    }
+
+    // Staff cannot edit a super admin or turn anyone into one
+    if (admin.isSuperAdmin || updateAdminDto.isSuperAdmin) {
+      this.assertSuperAdmin(actor);
     }
 
     // Check if email is being updated and already exists
@@ -162,16 +178,9 @@ export class AdminService {
       }
     }
 
-    // Hash password if it's being updated
-    if (updateAdminDto.password) {
-      updateAdminDto.password = await bcrypt.hash(updateAdminDto.password, 10);
-    }
-
-    // Update fields
+    // Update fields (a new password is hashed by the pre-save hook)
     Object.assign(admin, updateAdminDto);
-    if (updatedBy) {
-      admin.updatedBy = updatedBy as any;
-    }
+    admin.updatedBy = actor._id as any;
 
     return admin.save();
   }
@@ -217,7 +226,7 @@ export class AdminService {
     return this.adminModel.findById(id).select('-password');
   }
 
-  async changePassword(changePasswordDto: ChangePasswordDto): Promise<{ message: string }> {
+  async changePassword(changePasswordDto: ChangePasswordDto, actor: AdminDocument): Promise<{ message: string }> {
     // Find admin by adminId from admins table (_id)
     if (!Types.ObjectId.isValid(changePasswordDto.adminId)) {
       throw new BadRequestException('Invalid admin ID format');
@@ -227,6 +236,10 @@ export class AdminService {
 
     if (!admin) {
       throw new NotFoundException('Admin not found');
+    }
+
+    if (admin.isSuperAdmin) {
+      this.assertSuperAdmin(actor);
     }
 
     // Check if admin is active

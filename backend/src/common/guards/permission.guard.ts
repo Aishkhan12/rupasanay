@@ -42,6 +42,10 @@ export class PermissionGuard implements CanActivate {
       return true;
     }
 
+    if (required.selfBodyField && request.body?.[required.selfBodyField] === String(user._id)) {
+      return true;
+    }
+
     const roleId = user.roleId?._id || user.roleId;
     if (!roleId) {
       throw new ForbiddenException('No designation assigned to this account. Contact an administrator.');

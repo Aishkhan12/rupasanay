@@ -33,12 +33,13 @@ export class AdminController {
   ) { }
 
   @Post('register')
-  @Public()
-  @ApiOperation({ summary: 'Register a new admin (Public - No authentication required)' })
+  @Roles('admin')
+  @RequirePermission('Staff', 'add')
+  @ApiOperation({ summary: 'Register a new admin (only a super admin can create a super admin)' })
   @ApiResponse({ status: 201, description: 'Admin successfully registered' })
   @ApiResponse({ status: 409, description: 'Admin already exists' })
-  async register(@Body() createAdminDto: CreateAdminDto) {
-    const newAdmin = await this.adminService.create(createAdminDto);
+  async register(@Body() createAdminDto: CreateAdminDto, @GetUser() admin: AdminDocument) {
+    const newAdmin = await this.adminService.create(createAdminDto, admin);
     // Remove password from response
     const { password, ...adminWithoutPassword } = newAdmin.toObject();
     return {
@@ -68,7 +69,8 @@ export class AdminController {
   }
 
   @Post('change-password')
-  @Public()
+  @Roles('admin')
+  @RequirePermission('Staff', 'edit', 'adminId')
   @ApiOperation({ summary: 'Change admin password by admin ID' })
   @ApiBody({
     type: ChangePasswordDto,
@@ -88,8 +90,8 @@ export class AdminController {
   @ApiResponse({ status: 400, description: 'Bad request - Invalid input or passwords do not match' })
   @ApiResponse({ status: 401, description: 'Unauthorized - Account deactivated' })
   @ApiResponse({ status: 404, description: 'Admin not found' })
-  async changePassword(@Body() changePasswordDto: ChangePasswordDto) {
-    return this.adminService.changePassword(changePasswordDto);
+  async changePassword(@Body() changePasswordDto: ChangePasswordDto, @GetUser() admin: AdminDocument) {
+    return this.adminService.changePassword(changePasswordDto, admin);
   }
 
   @Get('profile')
@@ -428,7 +430,7 @@ export class AdminController {
     @Body() updateAdminDto: UpdateAdminDto,
     @GetUser() admin: AdminDocument,
   ) {
-    const updatedAdmin = await this.adminService.update(id, updateAdminDto, admin._id.toString());
+    const updatedAdmin = await this.adminService.update(id, updateAdminDto, admin);
     return {
       message: 'Admin updated successfully',
       data: updatedAdmin,
