@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-for file in backend/.env admin/.env website/.env nginx/.env mongo/.env \
+for file in backend/.env admin/.env website/.env nginx/.env \
   backend/config/firebase-service-account.json \
   nginx/certs/fullchain.pem nginx/certs/privkey.pem; do
   if [ ! -f "$file" ]; then
@@ -11,6 +11,11 @@ for file in backend/.env admin/.env website/.env nginx/.env mongo/.env \
     exit 1
   fi
 done
+
+if ! grep -q '^MONGO_INITDB_ROOT_PASSWORD=.' backend/.env; then
+  echo "Run ./mongo/setup.sh first: the database has no password yet." >&2
+  exit 1
+fi
 
 # One image at a time, to need less memory. The old version keeps running
 # meanwhile, and stays up if a build fails.

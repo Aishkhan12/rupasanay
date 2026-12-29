@@ -5,7 +5,7 @@ services:
   mongo:
     image: mongo:7
     restart: unless-stopped
-    env_file: ./mongo/.env
+    env_file: ./backend/.env # MONGO_* values, written by mongo/setup.sh
     command: ["--wiredTigerCacheSizeGB", "0.5"]
     volumes:
       - mongo-data:/data/db
