@@ -21,11 +21,6 @@ if ! grep -q '^MONGO_INITDB_ROOT_PASSWORD=.' backend/.env; then
   exit 1
 fi
 
-# User balances are stored in Firebase, so the site cannot work without this.
-if ! grep -q '^FIREBASE_SERVICE_ACCOUNT=.' backend/.env; then
-  echo "FIREBASE_SERVICE_ACCOUNT is missing in backend/.env" >&2
-  exit 1
-fi
 
 # One image at a time, to need less memory. The old version keeps running
 # meanwhile, and stays up if a build fails.

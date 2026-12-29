@@ -24,6 +24,7 @@ jobs:
           SERVER_PATH: ${{ secrets.SERVER_PATH }}
           SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
           SERVER_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           for name in SERVER_HOST SERVER_USER SERVER_PATH SERVER_SSH_KEY SERVER_KNOWN_HOSTS; do
             if [ -z "${!name}" ]; then
@@ -32,12 +33,20 @@ jobs:
             fi
           done
 
+          # The whole key file is pasted as the secret; send it as one line.
+          key=
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ] &&
+            ! key=$(jq -ce 'select(.private_key and .client_email)' <<< "$FIREBASE_SERVICE_ACCOUNT" 2> /dev/null); then
+            echo "::error::The FIREBASE_SERVICE_ACCOUNT secret is not a complete Firebase key file"
+            exit 1
+          fi
+
           umask 077
           mkdir -p ~/.ssh
           printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
           printf '%s\n' "$SERVER_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
           path=$(printf '%q' "$SERVER_PATH")
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+          printf '%s' "$key" | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o ServerAliveInterval=30 "$SERVER_USER@$SERVER_HOST" \
-            "cd $path && git pull --ff-only origin main && ./deploy.sh"
+            "cd $path && git pull --ff-only origin main < /dev/null && ./backend/set-firebase-key.sh && ./deploy.sh"

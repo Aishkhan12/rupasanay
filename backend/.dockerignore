@@ -7,3 +7,4 @@ config
 *.log
 *.md
 .DS_Store
+set-firebase-key.sh
