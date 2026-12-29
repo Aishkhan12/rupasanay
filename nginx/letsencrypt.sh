@@ -7,6 +7,14 @@ cd "$(dirname "$0")/.."
 . ./nginx/.env
 mkdir -p nginx/acme nginx/letsencrypt
 
+domains=(-d "$WEB_DOMAIN" -d "$ADMIN_DOMAIN" -d "$API_DOMAIN")
+# One name without a DNS record would make the whole request fail.
+if getent ahostsv4 "www.$WEB_DOMAIN" > /dev/null; then
+  domains+=(-d "www.$WEB_DOMAIN")
+else
+  echo "www.$WEB_DOMAIN has no DNS record; leaving it out."
+fi
+
 docker run --rm \
   -v "$PWD/nginx/letsencrypt:/etc/letsencrypt" \
   -v "$PWD/nginx/acme:/var/www/acme" \
@@ -14,7 +22,7 @@ docker run --rm \
   certbot/certbot certonly --webroot -w /var/www/acme \
   --non-interactive --agree-tos --register-unsafely-without-email \
   --cert-name site --keep-until-expiring --expand \
-  -d "$WEB_DOMAIN" -d "www.$WEB_DOMAIN" -d "$ADMIN_DOMAIN" -d "$API_DOMAIN" \
+  "${domains[@]}" \
   --deploy-hook 'cp -L "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem" /certs/' \
   "$@"
 

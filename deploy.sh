@@ -37,4 +37,9 @@ fi
 # Recreate nginx so it loads changed settings and renewed certificates.
 docker compose up -d --no-deps --force-recreate --wait nginx
 docker image prune -f
+
+# Get the HTTPS certificate, or renew it when it is close to expiry.
+if ! ./nginx/letsencrypt.sh; then
+  echo "WARNING: the site is running, but the HTTPS certificate could not be updated."
+fi
 echo "Deployed $(git rev-parse --short HEAD)"
