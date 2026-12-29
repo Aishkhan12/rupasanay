@@ -3,13 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-for file in backend/.env admin/.env website/.env nginx/.env \
-  nginx/certs/fullchain.pem nginx/certs/privkey.pem; do
+for file in backend/.env admin/.env website/.env nginx/.env; do
   if [ ! -f "$file" ]; then
     echo "Missing on the server: $file" >&2
     exit 1
   fi
 done
+
+# nginx needs some certificate to start. Until nginx/letsencrypt.sh has run,
+# use a temporary one (browsers show a warning).
+if [ ! -f nginx/certs/fullchain.pem ] && [ ! -f nginx/certs/privkey.pem ]; then
+  ./nginx/generate-dev-cert.sh
+fi
 
 if ! grep -q '^MONGO_INITDB_ROOT_PASSWORD=.' backend/.env; then
   echo "Run ./mongo/setup.sh first: the database has no password yet." >&2

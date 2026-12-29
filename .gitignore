@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+*.pem
 /backend/config/firebase-service-account.json
 *-firebase-adminsdk-*.json
 
