@@ -1,0 +1,54 @@
+name: rupasanay
+
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      PORT: 3000
+      # Bid and report code uses the server's local time, so it must be IST.
+      TZ: Asia/Kolkata
+    volumes:
+      - ./backend/config/firebase-service-account.json:/app/config/firebase-service-account.json:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  website:
+    build: ./website
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  admin:
+    build: ./admin
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on: [backend, website, admin]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?copy .env.example to .env}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?copy .env.example to .env}
+      API_DOMAIN: ${API_DOMAIN:?copy .env.example to .env}
+      NGINX_ENVSUBST_FILTER: "_DOMAIN$$"
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
