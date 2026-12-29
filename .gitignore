@@ -27,3 +27,6 @@ next-env.d.ts
 # Let's Encrypt data
 /nginx/letsencrypt/
 /nginx/acme/
+
+# Database backups
+/backups/

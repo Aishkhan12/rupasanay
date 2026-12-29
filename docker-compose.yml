@@ -1,9 +1,27 @@
 name: rupasanay
 
 services:
+  # Only the other containers can reach this; no port is opened on the server.
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    env_file: ./mongo/.env
+    command: ["--wiredTigerCacheSizeGB", "0.5"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 40s
+
   backend:
     build: ./backend
     restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
     env_file: ./backend/.env
     environment:
       PORT: 3000
@@ -51,3 +69,6 @@ services:
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/certs:/etc/nginx/certs:ro
       - ./nginx/acme:/var/www/acme:ro
+
+volumes:
+  mongo-data:

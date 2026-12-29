@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-for file in backend/.env admin/.env website/.env nginx/.env \
+for file in backend/.env admin/.env website/.env nginx/.env mongo/.env \
   backend/config/firebase-service-account.json \
   nginx/certs/fullchain.pem nginx/certs/privkey.pem; do
   if [ ! -f "$file" ]; then
