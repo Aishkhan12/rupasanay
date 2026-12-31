@@ -10,12 +10,6 @@ for file in backend/.env admin/.env website/.env nginx/.env; do
   fi
 done
 
-# nginx needs some certificate to start. Until nginx/letsencrypt.sh has run,
-# use a temporary one (browsers show a warning).
-if [ ! -f nginx/certs/fullchain.pem ] && [ ! -f nginx/certs/privkey.pem ]; then
-  ./nginx/generate-dev-cert.sh
-fi
-
 if ! grep -q '^MONGO_INITDB_ROOT_PASSWORD=.' backend/.env; then
   echo "Run ./mongo/setup.sh first: the database has no password yet." >&2
   exit 1
@@ -34,8 +28,9 @@ if ! docker compose up -d --wait --wait-timeout 180; then
   exit 1
 fi
 
-# Recreate nginx so it loads changed settings and renewed certificates.
-docker compose up -d --no-deps --force-recreate --wait nginx
+# Reload the host Nginx after deploying the app containers.
+sudo nginx -t
+sudo systemctl reload nginx
 docker image prune -f
 
 # Get the HTTPS certificate, or renew it when it is close to expiry.

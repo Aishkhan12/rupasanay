@@ -26,4 +26,5 @@ docker run --rm \
   --deploy-hook 'cp -L "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem" /certs/' \
   "$@"
 
-docker compose exec -T nginx nginx -s reload
+sudo nginx -t
+sudo systemctl reload nginx
