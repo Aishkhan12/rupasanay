@@ -44,6 +44,7 @@ fi
 
 # Reload the host Nginx after deploying the app containers.
 sudo nginx -t
+sudo systemctl enable --now nginx
 sudo systemctl reload nginx
 docker image prune -f
 
