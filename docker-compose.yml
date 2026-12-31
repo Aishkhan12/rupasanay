@@ -1,33 +1,12 @@
 name: rupasanay
 
 services:
-  # Not reachable from the internet: port 27018 is open on the server itself only,
-  # so use an SSH tunnel to connect from another computer.
-  mongo:
-    image: mongo:7
-    restart: unless-stopped
-    env_file: ./backend/.env # MONGO_* values, written by mongo/setup.sh
-    command: ["--wiredTigerCacheSizeGB", "0.5"]
-    ports:
-      - "127.0.0.1:27018:27017"
-    volumes:
-      - mongo-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
-      timeout: 10s
-      retries: 6
-      start_period: 40s
-
   backend:
     build: ./backend
     restart: unless-stopped
-    depends_on:
-      mongo:
-        condition: service_healthy
     env_file: ./backend/.env
     ports:
-      - "127.0.0.1:13000:3000"
+      - "3002:3000"
     environment:
       PORT: 3000
       # Bid and report code uses the server's local time, so it must be IST.
@@ -43,7 +22,7 @@ services:
     build: ./website
     restart: unless-stopped
     ports:
-      - "127.0.0.1:13001:3000"
+      - "3000:3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s
@@ -55,12 +34,10 @@ services:
     build: ./admin
     restart: unless-stopped
     ports:
-      - "127.0.0.1:13002:80"
+      - "3001:80"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
       interval: 15s
       timeout: 5s
       retries: 5
 
-volumes:
-  mongo-data:
