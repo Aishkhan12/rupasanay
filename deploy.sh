@@ -19,6 +19,9 @@ sudo install -m 644 nginx/host.conf /etc/nginx/sites-available/rupasanay
 sudo install -m 644 nginx/certs/fullchain.pem /etc/nginx/certs/fullchain.pem
 sudo install -m 600 nginx/certs/privkey.pem /etc/nginx/certs/privkey.pem
 sudo ln -sfn /etc/nginx/sites-available/rupasanay /etc/nginx/sites-enabled/rupasanay
+if [ -L /etc/nginx/sites-enabled/default ]; then
+  sudo unlink /etc/nginx/sites-enabled/default
+fi
 sudo ln -sfn "$PWD/nginx/acme" /var/www/acme
 
 if ! grep -q '^MONGO_INITDB_ROOT_PASSWORD=.' backend/.env; then
