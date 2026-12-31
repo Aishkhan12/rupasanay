@@ -10,6 +10,17 @@ for file in backend/.env admin/.env website/.env nginx/.env; do
   fi
 done
 
+# Install and configure the host reverse proxy. The deployment account needs
+# passwordless sudo for these commands when this script runs from CI.
+sudo apt-get update
+sudo apt-get install -y nginx
+sudo install -d -m 755 /etc/nginx/sites-available /etc/nginx/sites-enabled /etc/nginx/certs /var/www
+sudo install -m 644 nginx/host.conf /etc/nginx/sites-available/rupasanay
+sudo install -m 644 nginx/certs/fullchain.pem /etc/nginx/certs/fullchain.pem
+sudo install -m 600 nginx/certs/privkey.pem /etc/nginx/certs/privkey.pem
+sudo ln -sfn /etc/nginx/sites-available/rupasanay /etc/nginx/sites-enabled/rupasanay
+sudo ln -sfn "$PWD/nginx/acme" /var/www/acme
+
 if ! grep -q '^MONGO_INITDB_ROOT_PASSWORD=.' backend/.env; then
   echo "Run ./mongo/setup.sh first: the database has no password yet." >&2
   exit 1
@@ -22,7 +33,7 @@ for service in backend website admin; do
   docker compose build "$service"
 done
 
-if ! docker compose up -d --wait --wait-timeout 180; then
+if ! docker compose up -d --remove-orphans --wait --wait-timeout 180; then
   docker compose ps -a
   docker compose logs --tail 50
   exit 1

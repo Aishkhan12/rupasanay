@@ -18,7 +18,7 @@ fi
 docker run --rm \
   -v "$PWD/nginx/letsencrypt:/etc/letsencrypt" \
   -v "$PWD/nginx/acme:/var/www/acme" \
-  -v "$PWD/nginx/certs:/certs" \
+  -v /etc/nginx/certs:/certs \
   certbot/certbot certonly --webroot -w /var/www/acme \
   --non-interactive --agree-tos --register-unsafely-without-email \
   --cert-name site --keep-until-expiring --expand \
